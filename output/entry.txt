@@ -1,0 +1,24 @@
+// JSON cleanup: keep the first record for each id, sort the
+// survivors by ascending numeric id, preserve every field.
+const { readFileSync } = require("node:fs");
+
+const records = JSON.parse(readFileSync(0, "utf8"));
+
+// One pass: the first record seen for an id is stored untouched,
+// so all its fields survive exactly; later duplicates, whatever
+// data they carry, are dropped because the id is already present.
+const firstById = new Map();
+for (const record of records) {
+  if (!firstById.has(record.id)) {
+    firstById.set(record.id, record);
+  }
+}
+
+// Compare ids numerically, never as strings, so negatives and
+// large safe integers order correctly. A subtraction comparator
+// could leave the safe-integer range; this one cannot.
+const cleaned = [...firstById.values()].sort((a, b) =>
+  a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+);
+
+process.stdout.write(JSON.stringify(cleaned));
